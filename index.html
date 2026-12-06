@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>L.I.O.N. // COMMAND HUD</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #050811;
+      --panel-bg: rgba(13, 21, 38, 0.85);
+      --border-glow: rgba(56, 189, 248, 0.35);
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --crimson: #ef4444;
+      --text-main: #f1f5f9;
+      --text-dim: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Prompt', sans-serif;
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.15) 0%, transparent 60%),
+        linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 32px 32px, 32px 32px;
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px 16px;
+    }
+
+    .hud-wrapper {
+      width: 100%;
+      max-width: 740px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Main Core Panel (รวม Header + Status + Telemetry ไว้ในกรอบเดียว) */
+    .core-panel {
+      position: relative;
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-glow);
+      border-radius: 18px;
+      padding: 20px 22px 26px;
+      text-align: center;
+      overflow: hidden;
+      transition: all 0.4s ease;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
+    }
+
+    .core-panel.opened {
+      border-color: rgba(16, 185, 129, 0.7);
+      box-shadow: 0 0 40px rgba(16, 185, 129, 0.25), inset 0 0 30px rgba(16, 185, 129, 0.1);
+    }
+
+    /* แถบด้านบนภายในกรอบใหญ่ */
+    .core-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+    }
+
+    .brand-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+    }
+
+    .conn-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(5, 8, 17, 0.9);
+      border: 1px solid #334155;
+      transition: all 0.3s ease;
+    }
+
+    .conn-pill.online { border-color: rgba(16, 185, 129, 0.5); color: var(--emerald); }
+    .conn-pill.offline { border-color: rgba(239, 68, 68, 0.6); color: var(--crimson); }
+    .conn-pill.connecting { border-color: rgba(245, 158, 11, 0.5); color: var(--amber); }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+      animation: blink 1.5s infinite;
+    }
+    .conn-pill.online .dot { background: var(--emerald); box-shadow: 0 0 10px var(--emerald); animation: none; }
+    .conn-pill.offline .dot { background: var(--crimson); box-shadow: 0 0 10px var(--crimson); animation: blink 0.6s infinite; }
+
+    /* ปุ่มทดสอบ / รีเฟรช */
+    .btn-sync {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-sync:hover {
+      background: rgba(56, 189, 248, 0.25);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+
+    .btn-sync:active { transform: scale(0.95); }
+
+    .spin-once { animation: spin 0.6s ease-in-out; }
+
+    /* Radar Center */
+    .radar-ring {
+      width: 110px;
+      height: 110px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      border: 2px dashed var(--amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      animation: spin 12s linear infinite;
+      transition: border-color 0.4s;
+    }
+
+    .core-panel.opened .radar-ring {
+      border-color: var(--emerald);
+      animation: spin 4s linear infinite;
+    }
+
+    .radar-inner {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.25), transparent 70%);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      animation: counter-spin 12s linear infinite;
+    }
+
+    .core-panel.opened .radar-inner {
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.35), transparent 70%);
+      border-color: var(--emerald);
+      animation: counter-spin 4s linear infinite;
+    }
+
+    .status-heading {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.65rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: var(--amber);
+      text-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+      margin-bottom: 6px;
+    }
+
+    .core-panel.opened .status-heading {
+      color: var(--emerald);
+      text-shadow: 0 0 20px rgba(16, 185, 129, 0.6);
+    }
+
+    .status-sub {
+      font-size: 0.95rem;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+    }
+
+    /* Telemetry Bar ด้านล่างของ Core Panel */
+    .telemetry-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      color: var(--cyan);
+      background: rgba(5, 8, 17, 0.85);
+      padding: 8px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .tele-divider { color: #334155; }
+
+    /* Relay Grid */
+    .relay-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 560px) {
+      .relay-grid { grid-template-columns: 1fr; }
+      .core-top-bar { justify-content: center; }
+    }
+
+    .relay-card {
+      background: var(--panel-bg);
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 18px;
+      cursor: pointer;
+      text-align: left;
+      position: relative;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      user-select: none;
+    }
+
+    .relay-card:hover {
+      border-color: rgba(56, 189, 248, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .relay-card:active { transform: scale(0.98); }
+
+    .relay-card.active {
+      background: linear-gradient(145deg, rgba(239, 68, 68, 0.22), rgba(15, 23, 42, 0.9));
+      border-color: var(--crimson);
+      box-shadow: 0 0 25px rgba(239, 68, 68, 0.35);
+    }
+
+    .relay-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ch-tag {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: 1px;
+    }
+
+    .relay-card.active .ch-tag {
+      color: #fff;
+      background: var(--crimson);
+    }
+
+    .power-badge {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-dim);
+    }
+
+    .relay-card.active .power-badge {
+      color: #fca5a5;
+      text-shadow: 0 0 8px var(--crimson);
+    }
+
+    .relay-name {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .relay-desc {
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+
+    .timer-alert {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.85rem;
+      color: #fde047;
+      display: none;
+    }
+    .relay-card.active .timer-alert.show { display: block; }
+
+    /* Master Controls */
+    .master-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .master-actions { grid-template-columns: 1fr; }
+    }
+
+    .action-btn {
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 16px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-combo {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: white;
+      border: 1px solid rgba(125, 211, 252, 0.4);
+      box-shadow: 0 4px 20px rgba(37, 99, 235, 0.35);
+    }
+    .btn-combo:hover { filter: brightness(1.15); }
+
+    .btn-kill {
+      background: linear-gradient(135deg, #b91c1c, #dc2626);
+      color: white;
+      border: 1px solid rgba(252, 165, 165, 0.4);
+      box-shadow: 0 4px 20px rgba(220, 38, 38, 0.35);
+    }
+    .btn-kill:hover { filter: brightness(1.15); }
+
+    .btn-reset {
+      grid-column: 1 / -1;
+      background: rgba(30, 41, 59, 0.8);
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      padding: 12px;
+      font-size: 0.88rem;
+    }
+    .btn-reset:hover { background: #334155; color: #fff; }
+
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+    @keyframes counter-spin { 100% { transform: rotate(-360deg); } }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  </style>
+</head>
+<body>
+
+<div class="hud-wrapper">
+  <!-- Main Core Panel (รวมทุกอย่างไว้ในกรอบเดียว) -->
+  <section id="corePanel" class="core-panel">
+    <div class="core-top-bar">
+      <div class="brand-title">⚡ L.I.O.N. // COMMAND HUD</div>
+      <div class="conn-group">
+        <div id="connPill" class="conn-pill connecting">
+          <div class="dot"></div>
+          <span id="connText">SUPABASE: CONNECTING...</span>
+        </div>
+        <button id="btnSync" class="btn-sync" onclick="manualTestSync()" title="ทดสอบการเชื่อมต่อและซิงก์ข้อมูลล่าสุด">
+          <span id="syncIcon">🔄</span> TEST / SYNC
+        </button>
+      </div>
+    </div>
+
+    <div class="radar-ring">
+      <div id="radarIcon" class="radar-inner">🎯</div>
+    </div>
+    <div id="statusHeading" class="status-heading">STANDBY // WAITING</div>
+    <div id="statusSub" class="status-sub">พร้อมรับสัญญาณเลเซอร์จากประธานในพิธี</div>
+    
+    <div class="telemetry-bar">
+      <span id="sourceLabel">TRIGGER: NONE</span>
+      <span class="tele-divider">|</span>
+      <span id="clockLabel">00:00:00</span>
+    </div>
+  </section>
+
+  <!-- 4-Channel Relay Matrix -->
+  <section class="relay-grid">
+    <div id="card1" class="relay-card" onclick="toggleRelay(1)">
+      <div class="relay-top">
+        <span class="ch-tag">CHANNEL 01</span>
+        <span id="badge1" class="power-badge">OFFLINE</span>
+      </div>
+      <div>
+        <div class="relay-name">🔥 ลวดนิโครมตัดเชือกหลัก</div>
+        <div class="relay-desc">ทำงานอัตโนมัติเมื่อยิงเลเซอร์ (กดเพื่อปิดไฟ)</div>
+      </div>
+      <div id="ch1Timer" class="timer-alert show">⏱️ พร้อมทำงาน</div>
+    </div>
+
+    <div id="card2" class="relay-card" onclick="toggleRelay(2)">
+      <div class="relay-top">
+        <span class="ch-tag">CHANNEL 02</span>
+        <span id="badge2" class="power-badge">OFFLINE</span>
+      </div>
+      <div>
+        <div class="relay-name">⚡ ลวดตัดเชือกชุดสำรอง</div>
+        <div class="relay-desc">ระบบสำรองฉุกเฉินสำหรับปลดป้าย</div>
+      </div>
+    </div>
+
+    <div id="card3" class="relay-card" onclick="toggleRelay(3)">
+      <div class="relay-top">
+        <span class="ch-tag">CHANNEL 03</span>
+        <span id="badge3" class="power-badge">OFFLINE</span>
+      </div>
+      <div>
+        <div class="relay-name">🚨 ไฟเอฟเฟกต์ / LED / ไซเรน</div>
+        <div class="relay-desc">เปิดแสงสีรอบป้ายและไฟสัญญาณ</div>
+      </div>
+    </div>
+
+    <div id="card4" class="relay-card" onclick="toggleRelay(4)">
+      <div class="relay-top">
+        <span class="ch-tag">CHANNEL 04</span>
+        <span id="badge4" class="power-badge">OFFLINE</span>
+      </div>
+      <div>
+        <div class="relay-name">💨 เครื่องทำควัน / พลุไฟฟ้า</div>
+        <div class="relay-desc">ปล่อยเอฟเฟกต์ควันและพลุเปิดตัว</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Master Command Buttons -->
+  <section class="master-actions">
+    <button class="action-btn btn-combo" onclick="launchCombo()">🚀 เปิดเอฟเฟกต์ครบชุด (CH1+CH3+CH4)</button>
+    <button class="action-btn btn-kill" onclick="allOff()">🛑 ตัดไฟทุกช่องทันที (ALL OFF)</button>
+    <button class="action-btn btn-reset" onclick="resetCeremony()">🔄 รีเซ็ตสถานะพิธีเปิดกลับสู่โหมดรอเลเซอร์ (RESET)</button>
+  </section>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://isobdgsabxmmvjtaugcg.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_I7qX4kPuUi4qs-oSwYyHqg__vag8PvF';
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let currentState = {
+    event_status: 'WAITING',
+    relay_1: false,
+    relay_2: false,
+    relay_3: false,
+    relay_4: false
+  };
+
+  let ch1OnTimestamp = null;
+  let ch1Interval = null;
+
+  // ระบบเสียงสังเคราะห์แนว Sci-Fi
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playSciFiBeep(freq = 600, duration = 0.12, type = 'sine') {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function playLaunchFanfare() {
+    playSciFiBeep(523.25, 0.15, 'triangle');
+    setTimeout(() => playSciFiBeep(659.25, 0.15, 'triangle'), 120);
+    setTimeout(() => playSciFiBeep(783.99, 0.15, 'triangle'), 240);
+    setTimeout(() => playSciFiBeep(1046.5, 0.45, 'sawtooth'), 360);
+  }
+
+  // นาฬิกา Real-time
+  setInterval(() => {
+    const now = new Date();
+    document.getElementById('clockLabel').textContent = now.toTimeString().split(' ')[0];
+  }, 1000);
+
+  // ฟังก์ชันอัปเดตป้ายสถานะการเชื่อมต่อ Supabase
+  function updateSupabaseStatus(state, latencyMs = null) {
+    const pill = document.getElementById('connPill');
+    const connText = document.getElementById('connText');
+
+    pill.className = 'conn-pill';
+
+    if (state === 'ONLINE') {
+      const pingText = latencyMs ? ` (${latencyMs}ms)` : '';
+      pill.classList.add('online');
+      connText.textContent = `SUPABASE: ONLINE${pingText}`;
+    } else if (state === 'OFFLINE') {
+      pill.classList.add('offline');
+      connText.textContent = 'SUPABASE: OFFLINE';
+    } else {
+      pill.classList.add('connecting');
+      connText.textContent = 'SUPABASE: SYNCING...';
+    }
+  }
+
+  // ฟังก์ชันสำหรับปุ่ม TEST / SYNC (ทดสอบการเชื่อมต่อและดึงข้อมูลล่าสุด)
+  async function manualTestSync() {
+    playSciFiBeep(880, 0.08, 'sine');
+    const icon = document.getElementById('syncIcon');
+    icon.classList.remove('spin-once');
+    void icon.offsetWidth; // รีเซ็ต animation
+    icon.classList.add('spin-once');
+
+    updateSupabaseStatus('CONNECTING');
+    const start = performance.now();
+    const { data, error } = await db.from('ceremony_control').select('*').eq('id', 1).single();
+
+    if (error || !data) {
+      updateSupabaseStatus('OFFLINE');
+      playSciFiBeep(250, 0.25, 'sawtooth');
+    } else {
+      const ms = Math.round(performance.now() - start);
+      updateSupabaseStatus('ONLINE', ms);
+      renderHUD(data, false);
+      setTimeout(() => playSciFiBeep(1100, 0.1, 'sine'), 100);
+    }
+  }
+
+  window.addEventListener('offline', () => updateSupabaseStatus('OFFLINE'));
+  window.addEventListener('online', () => manualTestSync());
+
+  // Ping เช็กสถานะอัตโนมัติทุก 10 วินาที
+  setInterval(async () => {
+    const start = performance.now();
+    const { error } = await db.from('ceremony_control').select('id').eq('id', 1).single();
+    if (error) {
+      updateSupabaseStatus('OFFLINE');
+    } else {
+      updateSupabaseStatus('ONLINE', Math.round(performance.now() - start));
+    }
+  }, 10000);
+
+  async function initSystem() {
+    await manualTestSync();
+
+    db.channel('hud-realtime')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'ceremony_control', filter: 'id=eq.1' }, payload => {
+        const wasWaiting = currentState.event_status !== 'OPENED';
+        const isNowOpened = payload.new.event_status === 'OPENED';
+        renderHUD(payload.new, wasWaiting && isNowOpened);
+      })
+      .subscribe((status) => {
+        if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          updateSupabaseStatus('OFFLINE');
+        }
+      });
+  }
+
+  function renderHUD(data, triggerCelebrationSound) {
+    currentState = data;
+    const corePanel = document.getElementById('corePanel');
+    const heading = document.getElementById('statusHeading');
+    const sub = document.getElementById('statusSub');
+    const icon = document.getElementById('radarIcon');
+
+    if (data.event_status === 'OPENED') {
+      corePanel.classList.add('opened');
+      heading.textContent = 'CEREMONY OPENED';
+      sub.textContent = '🎉 เปิดป้ายพิธีเปิดเรียบร้อยแล้ว!';
+      icon.textContent = '🚀';
+      if (triggerCelebrationSound) playLaunchFanfare();
+    } else {
+      corePanel.classList.remove('opened');
+      heading.textContent = 'STANDBY // WAITING';
+      sub.textContent = 'พร้อมรับสัญญาณเลเซอร์จากประธานในพิธี';
+      icon.textContent = '🎯';
+    }
+
+    document.getElementById('sourceLabel').textContent = `TRIGGER: ${data.trigger_source || 'NONE'}`;
+
+    for (let i = 1; i <= 4; i++) {
+      const isOn = data[`relay_${i}`];
+      const card = document.getElementById(`card${i}`);
+      const badge = document.getElementById(`badge${i}`);
+
+      if (isOn) {
+        card.classList.add('active');
+        badge.textContent = 'ACTIVE // ON';
+      } else {
+        card.classList.remove('active');
+        badge.textContent = 'OFFLINE';
+      }
+    }
+
+    handleCh1Timer(data.relay_1);
+  }
+
+  function handleCh1Timer(isCh1On) {
+    const timerEl = document.getElementById('ch1Timer');
+    if (isCh1On && !ch1OnTimestamp) {
+      ch1OnTimestamp = Date.now();
+      ch1Interval = setInterval(() => {
+        const sec = ((Date.now() - ch1OnTimestamp) / 1000).toFixed(1);
+        timerEl.textContent = `⚠️ กำลังจ่ายไฟลวดตัดเชือก: ${sec} วินาที`;
+      }, 100);
+    } else if (!isCh1On) {
+      ch1OnTimestamp = null;
+      clearInterval(ch1Interval);
+      timerEl.textContent = '⏱️ พร้อมทำงาน';
+    }
+  }
+
+  async function toggleRelay(ch) {
+    playSciFiBeep(750, 0.08, 'square');
+    const key = `relay_${ch}`;
+    const nextState = !currentState[key];
+    const updates = {
+      [key]: nextState,
+      trigger_source: `HUD_CH${ch}_${nextState ? 'ON' : 'OFF'}`
+    };
+
+    if ((ch === 1 || ch === 2) && nextState) {
+      updates.event_status = 'OPENED';
+    }
+
+    const { error } = await db.from('ceremony_control').update(updates).eq('id', 1);
+    if (error) updateSupabaseStatus('OFFLINE');
+  }
+
+  async function launchCombo() {
+    playLaunchFanfare();
+    const { error } = await db.from('ceremony_control').update({
+      event_status: 'OPENED',
+      trigger_source: 'HUD_COMBO_LAUNCH',
+      relay_1: true,
+      relay_3: true,
+      relay_4: true
+    }).eq('id', 1);
+    if (error) updateSupabaseStatus('OFFLINE');
+  }
+
+  async function allOff() {
+    playSciFiBeep(300, 0.2, 'sawtooth');
+    const { error } = await db.from('ceremony_control').update({
+      trigger_source: 'HUD_EMERGENCY_OFF',
+      relay_1: false,
+      relay_2: false,
+      relay_3: false,
+      relay_4: false
+    }).eq('id', 1);
+    if (error) updateSupabaseStatus('OFFLINE');
+  }
+
+  async function resetCeremony() {
+    playSciFiBeep(500, 0.1, 'sine');
+    const { error } = await db.from('ceremony_control').update({
+      event_status: 'WAITING',
+      trigger_source: 'HUD_RESET',
+      relay_1: false,
+      relay_2: false,
+      relay_3: false,
+      relay_4: false
+    }).eq('id', 1);
+    if (error) updateSupabaseStatus('OFFLINE');
+  }
+
+  initSystem();
+</script>
+</body>
+</html>
