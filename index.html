@@ -33,34 +33,36 @@
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      padding: 20px 16px;
+      padding: 18px 14px;
     }
 
     .hud-wrapper {
       width: 100%;
-      max-width: 740px;
+      max-width: 720px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
 
-    /* Main Core Panel (รวม Header + Status + Telemetry ไว้ในกรอบเดียว) */
+    /* Main Core Panel */
     .core-panel {
       position: relative;
       background: var(--panel-bg);
       backdrop-filter: blur(14px);
       border: 1px solid var(--border-glow);
+      border-bottom: 3px solid rgba(56, 189, 248, 0.25);
       border-radius: 18px;
-      padding: 20px 22px 26px;
+      padding: 18px 20px 24px;
       text-align: center;
       overflow: hidden;
       transition: all 0.4s ease;
-      box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
     }
 
     .core-panel.opened {
       border-color: rgba(16, 185, 129, 0.7);
-      box-shadow: 0 0 40px rgba(16, 185, 129, 0.25), inset 0 0 30px rgba(16, 185, 129, 0.1);
+      border-bottom-color: rgba(16, 185, 129, 0.5);
+      box-shadow: 0 10px 40px rgba(16, 185, 129, 0.25), inset 0 0 30px rgba(16, 185, 129, 0.1);
     }
 
     /* แถบด้านบนภายในกรอบใหญ่ */
@@ -69,15 +71,15 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 12px;
-      padding-bottom: 16px;
-      margin-bottom: 18px;
+      gap: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
       border-bottom: 1px solid rgba(56, 189, 248, 0.15);
     }
 
     .brand-title {
       font-family: 'Orbitron', sans-serif;
-      font-size: 1.05rem;
+      font-size: 1rem;
       font-weight: 700;
       letter-spacing: 1.5px;
       color: var(--cyan);
@@ -93,14 +95,15 @@
     .conn-pill {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       font-family: 'Orbitron', sans-serif;
-      font-size: 0.74rem;
+      font-size: 0.68rem;
       font-weight: 700;
-      padding: 6px 14px;
+      padding: 5px 12px;
       border-radius: 999px;
       background: rgba(5, 8, 17, 0.9);
       border: 1px solid #334155;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
       transition: all 0.3s ease;
     }
 
@@ -109,8 +112,8 @@
     .conn-pill.connecting { border-color: rgba(245, 158, 11, 0.5); color: var(--amber); }
 
     .dot {
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background: var(--amber);
       box-shadow: 0 0 8px var(--amber);
@@ -119,37 +122,43 @@
     .conn-pill.online .dot { background: var(--emerald); box-shadow: 0 0 10px var(--emerald); animation: none; }
     .conn-pill.offline .dot { background: var(--crimson); box-shadow: 0 0 10px var(--crimson); animation: blink 0.6s infinite; }
 
-    /* ปุ่มทดสอบ / รีเฟรช */
+    /* ปุ่มทดสอบ / รีเฟรช แบบ 3D ย่อ 10% */
     .btn-sync {
       display: inline-flex;
       align-items: center;
       gap: 5px;
       font-family: 'Orbitron', sans-serif;
-      font-size: 0.72rem;
+      font-size: 0.65rem;
       font-weight: 700;
-      padding: 6px 12px;
+      padding: 5px 11px;
       border-radius: 999px;
-      background: rgba(56, 189, 248, 0.12);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.25) 0%, rgba(14, 116, 144, 0.35) 100%);
       color: var(--cyan);
-      border: 1px solid rgba(56, 189, 248, 0.4);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-bottom: 3px solid #0369a1;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: all 0.12s ease;
     }
 
     .btn-sync:hover {
-      background: rgba(56, 189, 248, 0.25);
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+      filter: brightness(1.15);
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
     }
 
-    .btn-sync:active { transform: scale(0.95); }
+    .btn-sync:active {
+      transform: translateY(2px);
+      border-bottom-width: 1px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    }
 
     .spin-once { animation: spin 0.6s ease-in-out; }
 
     /* Radar Center */
     .radar-ring {
-      width: 110px;
-      height: 110px;
-      margin: 0 auto 16px;
+      width: 104px;
+      height: 104px;
+      margin: 0 auto 14px;
       border-radius: 50%;
       border: 2px dashed var(--amber);
       display: flex;
@@ -166,15 +175,15 @@
     }
 
     .radar-inner {
-      width: 78px;
-      height: 78px;
+      width: 74px;
+      height: 74px;
       border-radius: 50%;
       background: radial-gradient(circle, rgba(245, 158, 11, 0.25), transparent 70%);
       border: 1px solid rgba(245, 158, 11, 0.5);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 2rem;
+      font-size: 1.9rem;
       animation: counter-spin 12s linear infinite;
     }
 
@@ -186,7 +195,7 @@
 
     .status-heading {
       font-family: 'Orbitron', sans-serif;
-      font-size: 1.65rem;
+      font-size: 1.55rem;
       font-weight: 900;
       letter-spacing: 2px;
       color: var(--amber);
@@ -200,12 +209,11 @@
     }
 
     .status-sub {
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       color: #cbd5e1;
       margin-bottom: 14px;
     }
 
-    /* Telemetry Bar ด้านล่างของ Core Panel */
     .telemetry-bar {
       display: inline-flex;
       flex-wrap: wrap;
@@ -213,21 +221,22 @@
       align-items: center;
       gap: 12px;
       font-family: 'Orbitron', sans-serif;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       color: var(--cyan);
       background: rgba(5, 8, 17, 0.85);
-      padding: 8px 18px;
+      padding: 7px 16px;
       border-radius: 10px;
       border: 1px solid rgba(56, 189, 248, 0.25);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6);
     }
 
     .tele-divider { color: #334155; }
 
-    /* Relay Grid */
+    /* 3D Relay Grid (ย่อขนาดลง 10% + มิติ 3D) */
     .relay-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 14px;
+      gap: 12px;
     }
 
     @media (max-width: 560px) {
@@ -236,32 +245,54 @@
     }
 
     .relay-card {
-      background: var(--panel-bg);
-      border: 1px solid #1e293b;
-      border-radius: 16px;
-      padding: 18px;
+      background: linear-gradient(180deg, rgba(22, 33, 58, 0.92) 0%, rgba(11, 18, 32, 0.96) 100%);
+      border: 1px solid #26354d;
+      border-bottom: 4px solid #090e1a;
+      border-radius: 14px;
+      padding: 15px 16px; /* ลดจาก 18px ลง ~10% */
       cursor: pointer;
       text-align: left;
       position: relative;
-      transition: all 0.2s ease;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.2s ease, background 0.2s ease;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       user-select: none;
+      box-shadow: 
+        0 6px 14px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
 
     .relay-card:hover {
-      border-color: rgba(56, 189, 248, 0.5);
+      border-color: rgba(56, 189, 248, 0.55);
       transform: translateY(-2px);
+      box-shadow: 
+        0 8px 18px rgba(0, 0, 0, 0.65),
+        0 0 12px rgba(56, 189, 248, 0.15),
+        inset 0 1px 0 rgba(255, 255, 255, 0.15);
     }
 
-    .relay-card:active { transform: scale(0.98); }
+    .relay-card:active {
+      transform: translateY(3px);
+      border-bottom-width: 1px;
+      box-shadow: 
+        0 2px 5px rgba(0, 0, 0, 0.7),
+        inset 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
 
     .relay-card.active {
-      background: linear-gradient(145deg, rgba(239, 68, 68, 0.22), rgba(15, 23, 42, 0.9));
-      border-color: var(--crimson);
-      box-shadow: 0 0 25px rgba(239, 68, 68, 0.35);
+      background: linear-gradient(180deg, rgba(220, 38, 38, 0.32) 0%, rgba(69, 10, 10, 0.85) 100%);
+      border-color: #f87171;
+      border-bottom: 4px solid #7f1d1d;
+      box-shadow: 
+        0 6px 20px rgba(239, 68, 68, 0.35),
+        inset 0 1px 0 rgba(254, 202, 202, 0.35);
+    }
+
+    .relay-card.active:active {
+      transform: translateY(3px);
+      border-bottom-width: 1px;
     }
 
     .relay-top {
@@ -272,23 +303,25 @@
 
     .ch-tag {
       font-family: 'Orbitron', sans-serif;
-      font-size: 0.75rem;
+      font-size: 0.68rem; /* ลด 10% */
       font-weight: 700;
       color: var(--cyan);
-      background: rgba(56, 189, 248, 0.12);
-      padding: 4px 10px;
+      background: rgba(56, 189, 248, 0.14);
+      padding: 3px 9px;
       border-radius: 6px;
       letter-spacing: 1px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
     }
 
     .relay-card.active .ch-tag {
       color: #fff;
       background: var(--crimson);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
     }
 
     .power-badge {
       font-family: 'Orbitron', sans-serif;
-      font-size: 0.8rem;
+      font-size: 0.72rem; /* ลด 10% */
       font-weight: 700;
       color: var(--text-dim);
     }
@@ -299,29 +332,29 @@
     }
 
     .relay-name {
-      font-size: 1.05rem;
+      font-size: 0.95rem; /* ลด 10% */
       font-weight: 600;
       color: #f8fafc;
     }
 
     .relay-desc {
-      font-size: 0.82rem;
+      font-size: 0.74rem; /* ลด 10% */
       color: #94a3b8;
     }
 
     .timer-alert {
       font-family: 'Orbitron', sans-serif;
-      font-size: 0.85rem;
+      font-size: 0.76rem; /* ลด 10% */
       color: #fde047;
       display: none;
     }
     .relay-card.active .timer-alert.show { display: block; }
 
-    /* Master Controls */
+    /* Master Controls (3D Tactile Buttons ย่อขนาดลง 10%) */
     .master-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 11px;
     }
 
     @media (max-width: 560px) {
@@ -330,41 +363,71 @@
 
     .action-btn {
       font-family: 'Prompt', sans-serif;
-      font-size: 0.95rem;
+      font-size: 0.86rem; /* ลดจาก 0.95rem ลง 10% */
       font-weight: 700;
-      padding: 16px;
+      padding: 13px 14px; /* ลดจาก 16px ลง ~10-15% */
       border-radius: 12px;
       border: none;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: transform 0.1s ease, box-shadow 0.15s ease, filter 0.15s ease;
       letter-spacing: 0.5px;
+      position: relative;
+    }
+
+    .action-btn:active {
+      transform: translateY(3px);
     }
 
     .btn-combo {
-      background: linear-gradient(135deg, #0284c7, #2563eb);
+      background: linear-gradient(180deg, #0ea5e9 0%, #1d4ed8 100%);
       color: white;
-      border: 1px solid rgba(125, 211, 252, 0.4);
-      box-shadow: 0 4px 20px rgba(37, 99, 235, 0.35);
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      border-bottom: 4px solid #1e3a8a;
+      box-shadow: 
+        0 6px 16px rgba(29, 78, 216, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
-    .btn-combo:hover { filter: brightness(1.15); }
+    .btn-combo:hover { filter: brightness(1.1); }
+    .btn-combo:active {
+      border-bottom-width: 1px;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.5);
+    }
 
     .btn-kill {
-      background: linear-gradient(135deg, #b91c1c, #dc2626);
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
       color: white;
-      border: 1px solid rgba(252, 165, 165, 0.4);
-      box-shadow: 0 4px 20px rgba(220, 38, 38, 0.35);
+      border: 1px solid rgba(252, 165, 165, 0.45);
+      border-bottom: 4px solid #7f1d1d;
+      box-shadow: 
+        0 6px 16px rgba(185, 28, 28, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
-    .btn-kill:hover { filter: brightness(1.15); }
+    .btn-kill:hover { filter: brightness(1.1); }
+    .btn-kill:active {
+      border-bottom-width: 1px;
+      box-shadow: 0 2px 6px rgba(185, 28, 28, 0.5);
+    }
 
     .btn-reset {
       grid-column: 1 / -1;
-      background: rgba(30, 41, 59, 0.8);
+      background: linear-gradient(180deg, #273549 0%, #162032 100%);
       color: #cbd5e1;
-      border: 1px solid #334155;
-      padding: 12px;
-      font-size: 0.88rem;
+      border: 1px solid #3b4d6b;
+      border-bottom: 4px solid #0b111e;
+      padding: 10px 12px; /* ลดจาก 12px ลง ~10% */
+      font-size: 0.8rem; /* ลดจาก 0.88rem ลง 10% */
+      box-shadow: 
+        0 4px 12px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
-    .btn-reset:hover { background: #334155; color: #fff; }
+    .btn-reset:hover {
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      color: #fff;
+    }
+    .btn-reset:active {
+      border-bottom-width: 1px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    }
 
     @keyframes spin { 100% { transform: rotate(360deg); } }
     @keyframes counter-spin { 100% { transform: rotate(-360deg); } }
@@ -374,7 +437,7 @@
 <body>
 
 <div class="hud-wrapper">
-  <!-- Main Core Panel (รวมทุกอย่างไว้ในกรอบเดียว) -->
+  <!-- Main Core Panel -->
   <section id="corePanel" class="core-panel">
     <div class="core-top-bar">
       <div class="brand-title">⚡ L.I.O.N. // COMMAND HUD</div>
@@ -402,7 +465,7 @@
     </div>
   </section>
 
-  <!-- 4-Channel Relay Matrix -->
+  <!-- 3D 4-Channel Relay Matrix -->
   <section class="relay-grid">
     <div id="card1" class="relay-card" onclick="toggleRelay(1)">
       <div class="relay-top">
@@ -450,7 +513,7 @@
     </div>
   </section>
 
-  <!-- Master Command Buttons -->
+  <!-- 3D Master Command Buttons -->
   <section class="master-actions">
     <button class="action-btn btn-combo" onclick="launchCombo()">🚀 เปิดเอฟเฟกต์ครบชุด (CH1+CH3+CH4)</button>
     <button class="action-btn btn-kill" onclick="allOff()">🛑 ตัดไฟทุกช่องทันที (ALL OFF)</button>
@@ -474,7 +537,6 @@
   let ch1OnTimestamp = null;
   let ch1Interval = null;
 
-  // ระบบเสียงสังเคราะห์แนว Sci-Fi
   const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   function playSciFiBeep(freq = 600, duration = 0.12, type = 'sine') {
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -497,13 +559,11 @@
     setTimeout(() => playSciFiBeep(1046.5, 0.45, 'sawtooth'), 360);
   }
 
-  // นาฬิกา Real-time
   setInterval(() => {
     const now = new Date();
     document.getElementById('clockLabel').textContent = now.toTimeString().split(' ')[0];
   }, 1000);
 
-  // ฟังก์ชันอัปเดตป้ายสถานะการเชื่อมต่อ Supabase
   function updateSupabaseStatus(state, latencyMs = null) {
     const pill = document.getElementById('connPill');
     const connText = document.getElementById('connText');
@@ -523,12 +583,11 @@
     }
   }
 
-  // ฟังก์ชันสำหรับปุ่ม TEST / SYNC (ทดสอบการเชื่อมต่อและดึงข้อมูลล่าสุด)
   async function manualTestSync() {
     playSciFiBeep(880, 0.08, 'sine');
     const icon = document.getElementById('syncIcon');
     icon.classList.remove('spin-once');
-    void icon.offsetWidth; // รีเซ็ต animation
+    void icon.offsetWidth;
     icon.classList.add('spin-once');
 
     updateSupabaseStatus('CONNECTING');
@@ -549,7 +608,6 @@
   window.addEventListener('offline', () => updateSupabaseStatus('OFFLINE'));
   window.addEventListener('online', () => manualTestSync());
 
-  // Ping เช็กสถานะอัตโนมัติทุก 10 วินาที
   setInterval(async () => {
     const start = performance.now();
     const { error } = await db.from('ceremony_control').select('id').eq('id', 1).single();
@@ -586,7 +644,7 @@
     if (data.event_status === 'OPENED') {
       corePanel.classList.add('opened');
       heading.textContent = 'CEREMONY OPENED';
-      sub.textContent = '🎉 เปิดป้ายพิธีเปิดเรียบร้อยแล้ว!';
+      sub.textContent = '🎉 พิธีเปิดป้าย! 🚀';
       icon.textContent = '🚀';
       if (triggerCelebrationSound) playLaunchFanfare();
     } else {
