@@ -1,748 +1,797 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>L.I.O.N. // COMMAND HUD</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>L.I.O.N. // DUAL-NODE TAB COMMAND HUD</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap');
+
     :root {
-      --bg-dark: #050811;
-      --panel-bg: rgba(13, 21, 38, 0.85);
-      --border-glow: rgba(56, 189, 248, 0.35);
-      --cyan: #38bdf8;
-      --amber: #f59e0b;
-      --emerald: #10b981;
-      --crimson: #ef4444;
-      --text-main: #f1f5f9;
-      --text-dim: #64748b;
+      --bg-dark: #070b14;
+      --panel-bg: rgba(13, 22, 38, 0.9);
+      --card-bg: rgba(19, 32, 54, 0.92);
+      --cyan: #00f0ff;
+      --purple: #b84dff;
+      --green: #00ff88;
+      --amber: #ffaa00;
+      --red: #ff2a55;
+      --text-main: #e2f1ff;
+      --text-dim: #6e87a6;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     body {
-      font-family: 'Prompt', sans-serif;
       background-color: var(--bg-dark);
       background-image: 
-        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.15) 0%, transparent 60%),
-        linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
-      background-size: 100% 100%, 32px 32px, 32px 32px;
+        radial-gradient(circle at 50% 0%, rgba(0, 240, 255, 0.1), transparent 55%),
+        linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 30px 30px, 30px 30px;
       color: var(--text-main);
+      font-family: 'Rajdhani', sans-serif;
       min-height: 100vh;
+      padding: 20px;
       display: flex;
       justify-content: center;
-      padding: 18px 14px;
     }
 
     .hud-wrapper {
       width: 100%;
-      max-width: 720px;
+      max-width: 820px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 18px;
     }
 
-    /* Main Core Panel */
-    .core-panel {
-      position: relative;
+    /* Top Header */
+    .hud-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
       background: var(--panel-bg);
-      backdrop-filter: blur(14px);
-      border: 1px solid var(--border-glow);
-      border-bottom: 3px solid rgba(56, 189, 248, 0.25);
-      border-radius: 18px;
-      padding: 18px 20px 24px;
-      text-align: center;
-      overflow: hidden;
-      transition: all 0.4s ease;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 14px;
+      padding: 16px 22px;
+      box-shadow: 0 0 25px rgba(0, 240, 255, 0.08);
     }
 
-    .core-panel.opened {
-      border-color: rgba(16, 185, 129, 0.7);
-      border-bottom-color: rgba(16, 185, 129, 0.5);
-      box-shadow: 0 10px 40px rgba(16, 185, 129, 0.25), inset 0 0 30px rgba(16, 185, 129, 0.1);
+    .brand h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.45rem;
+      letter-spacing: 3px;
+      color: var(--cyan);
+      text-shadow: 0 0 12px rgba(0, 240, 255, 0.5);
+    }
+    .brand p { font-size: 0.88rem; color: var(--text-dim); letter-spacing: 1px; }
+
+    .conn-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 15px;
+      border-radius: 20px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid var(--text-dim);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.78rem;
+    }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+    }
+    .conn-badge.online { border-color: var(--green); color: var(--green); }
+    .conn-badge.online .dot { background: var(--green); box-shadow: 0 0 10px var(--green); }
+
+    /* Tab Switcher Buttons */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      background: rgba(9, 15, 28, 0.9);
+      padding: 8px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
-    /* แถบด้านบนภายในกรอบใหญ่ */
-    .core-top-bar {
+    .tab-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-radius: 10px;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-dim);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+    }
+
+    .tab-btn.selected.tab-1 {
+      background: rgba(0, 240, 255, 0.14);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.2);
+    }
+
+    .tab-btn.selected.tab-2 {
+      background: rgba(184, 77, 255, 0.16);
+      border-color: var(--purple);
+      color: var(--purple);
+      box-shadow: 0 0 18px rgba(184, 77, 255, 0.22);
+    }
+
+    .tab-left {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      text-align: left;
+    }
+    .tab-sub {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    .tab-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .tab-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--text-dim);
+    }
+    .tab-indicator.is-active {
+      border-color: var(--green);
+      color: var(--green);
+    }
+    .tab-indicator.is-active .tab-dot {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    /* Node Page Container */
+    .node-page {
+      display: none;
+      background: var(--panel-bg);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 16px;
+      padding: 22px;
+      flex-direction: column;
+      gap: 18px;
+      animation: fadeIn 0.2s ease;
+    }
+    .node-page.active-page {
+      display: flex;
+    }
+    .node-page.node-2 {
+      border-color: rgba(184, 77, 255, 0.35);
+    }
+    .node-page.active-node {
+      border-color: var(--green);
+      box-shadow: 0 0 30px rgba(0, 255, 136, 0.16);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Node Header */
+    .node-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
       padding-bottom: 14px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid rgba(56, 189, 248, 0.15);
     }
-
-    .brand-title {
+    .node-title {
       font-family: 'Orbitron', sans-serif;
-      font-size: 1rem;
-      font-weight: 700;
-      letter-spacing: 1.5px;
-      color: var(--cyan);
-      text-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
-    }
-
-    .conn-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .conn-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: rgba(5, 8, 17, 0.9);
-      border: 1px solid #334155;
-      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
-      transition: all 0.3s ease;
-    }
-
-    .conn-pill.online { border-color: rgba(16, 185, 129, 0.5); color: var(--emerald); }
-    .conn-pill.offline { border-color: rgba(239, 68, 68, 0.6); color: var(--crimson); }
-    .conn-pill.connecting { border-color: rgba(245, 158, 11, 0.5); color: var(--amber); }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--amber);
-      box-shadow: 0 0 8px var(--amber);
-      animation: blink 1.5s infinite;
-    }
-    .conn-pill.online .dot { background: var(--emerald); box-shadow: 0 0 10px var(--emerald); animation: none; }
-    .conn-pill.offline .dot { background: var(--crimson); box-shadow: 0 0 10px var(--crimson); animation: blink 0.6s infinite; }
-
-    /* ปุ่มทดสอบ / รีเฟรช แบบ 3D ย่อ 10% */
-    .btn-sync {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.65rem;
-      font-weight: 700;
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, rgba(56, 189, 248, 0.25) 0%, rgba(14, 116, 144, 0.35) 100%);
-      color: var(--cyan);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      border-bottom: 3px solid #0369a1;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-      cursor: pointer;
-      transition: all 0.12s ease;
-    }
-
-    .btn-sync:hover {
-      filter: brightness(1.15);
-      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-    }
-
-    .btn-sync:active {
-      transform: translateY(2px);
-      border-bottom-width: 1px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-    }
-
-    .spin-once { animation: spin 0.6s ease-in-out; }
-
-    /* Radar Center */
-    .radar-ring {
-      width: 104px;
-      height: 104px;
-      margin: 0 auto 14px;
-      border-radius: 50%;
-      border: 2px dashed var(--amber);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      animation: spin 12s linear infinite;
-      transition: border-color 0.4s;
-    }
-
-    .core-panel.opened .radar-ring {
-      border-color: var(--emerald);
-      animation: spin 4s linear infinite;
-    }
-
-    .radar-inner {
-      width: 74px;
-      height: 74px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(245, 158, 11, 0.25), transparent 70%);
-      border: 1px solid rgba(245, 158, 11, 0.5);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.9rem;
-      animation: counter-spin 12s linear infinite;
-    }
-
-    .core-panel.opened .radar-inner {
-      background: radial-gradient(circle, rgba(16, 185, 129, 0.35), transparent 70%);
-      border-color: var(--emerald);
-      animation: counter-spin 4s linear infinite;
-    }
-
-    .status-heading {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 1.55rem;
+      font-size: 1.25rem;
       font-weight: 900;
       letter-spacing: 2px;
-      color: var(--amber);
-      text-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
-      margin-bottom: 6px;
-    }
-
-    .core-panel.opened .status-heading {
-      color: var(--emerald);
-      text-shadow: 0 0 20px rgba(16, 185, 129, 0.6);
-    }
-
-    .status-sub {
-      font-size: 0.9rem;
-      color: #cbd5e1;
-      margin-bottom: 14px;
-    }
-
-    .telemetry-bar {
-      display: inline-flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 12px;
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.72rem;
       color: var(--cyan);
-      background: rgba(5, 8, 17, 0.85);
-      padding: 7px 16px;
-      border-radius: 10px;
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6);
+    }
+    .node-page.node-2 .node-title { color: var(--purple); }
+    .node-sub { font-size: 0.92rem; color: var(--text-dim); margin-top: 2px; }
+
+    .node-status-pill {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-dim);
+      letter-spacing: 1px;
+    }
+    .node-page.active-node .node-status-pill {
+      background: rgba(0, 255, 136, 0.2);
+      border: 1px solid var(--green);
+      color: var(--green);
+      box-shadow: 0 0 12px rgba(0, 255, 136, 0.3);
     }
 
-    .tele-divider { color: #334155; }
+    .node-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--amber);
+      background: rgba(0, 0, 0, 0.38);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
 
-    /* 3D Relay Grid (ย่อขนาดลง 10% + มิติ 3D) */
-    .relay-grid {
+    /* 4 Channels Grid */
+    .channels-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-    }
-
-    @media (max-width: 560px) {
-      .relay-grid { grid-template-columns: 1fr; }
-      .core-top-bar { justify-content: center; }
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
     }
 
     .relay-card {
-      background: linear-gradient(180deg, rgba(22, 33, 58, 0.92) 0%, rgba(11, 18, 32, 0.96) 100%);
-      border: 1px solid #26354d;
-      border-bottom: 4px solid #090e1a;
-      border-radius: 14px;
-      padding: 15px 16px; /* ลดจาก 18px ลง ~10% */
-      cursor: pointer;
-      text-align: left;
-      position: relative;
-      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+      background: var(--card-bg);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
+      cursor: pointer;
       user-select: none;
-      box-shadow: 
-        0 6px 14px rgba(0, 0, 0, 0.55),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      transition: all 0.2s ease;
     }
-
-    .relay-card:hover {
-      border-color: rgba(56, 189, 248, 0.55);
-      transform: translateY(-2px);
-      box-shadow: 
-        0 8px 18px rgba(0, 0, 0, 0.65),
-        0 0 12px rgba(56, 189, 248, 0.15),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15);
-    }
-
-    .relay-card:active {
-      transform: translateY(3px);
-      border-bottom-width: 1px;
-      box-shadow: 
-        0 2px 5px rgba(0, 0, 0, 0.7),
-        inset 0 2px 4px rgba(0, 0, 0, 0.4);
-    }
+    .relay-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
+    .node-page.node-2 .relay-card:hover { border-color: var(--purple); }
 
     .relay-card.active {
-      background: linear-gradient(180deg, rgba(220, 38, 38, 0.32) 0%, rgba(69, 10, 10, 0.85) 100%);
-      border-color: #f87171;
-      border-bottom: 4px solid #7f1d1d;
-      box-shadow: 
-        0 6px 20px rgba(239, 68, 68, 0.35),
-        inset 0 1px 0 rgba(254, 202, 202, 0.35);
+      border-color: var(--green);
+      background: linear-gradient(180deg, rgba(0, 255, 136, 0.18), rgba(19, 32, 54, 0.95));
+      box-shadow: 0 0 18px rgba(0, 255, 136, 0.2);
     }
 
-    .relay-card.active:active {
-      transform: translateY(3px);
-      border-bottom-width: 1px;
-    }
-
-    .relay-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .ch-tag {
+    .ch-top { display: flex; justify-content: space-between; align-items: center; }
+    .ch-gpio { font-family: 'Orbitron', sans-serif; font-size: 0.75rem; color: var(--text-dim); }
+    .ch-badge {
       font-family: 'Orbitron', sans-serif;
-      font-size: 0.68rem; /* ลด 10% */
-      font-weight: 700;
-      color: var(--cyan);
-      background: rgba(56, 189, 248, 0.14);
-      padding: 3px 9px;
-      border-radius: 6px;
-      letter-spacing: 1px;
-      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
-    }
-
-    .relay-card.active .ch-tag {
-      color: #fff;
-      background: var(--crimson);
-      box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
-    }
-
-    .power-badge {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.72rem; /* ลด 10% */
-      font-weight: 700;
+      font-size: 0.72rem;
+      padding: 4px 9px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
       color: var(--text-dim);
     }
-
-    .relay-card.active .power-badge {
-      color: #fca5a5;
-      text-shadow: 0 0 8px var(--crimson);
+    .relay-card.active .ch-badge {
+      background: var(--green);
+      color: #021a0e;
+      font-weight: 900;
     }
 
-    .relay-name {
-      font-size: 0.95rem; /* ลด 10% */
-      font-weight: 600;
-      color: #f8fafc;
-    }
-
-    .relay-desc {
-      font-size: 0.74rem; /* ลด 10% */
-      color: #94a3b8;
-    }
-
-    .timer-alert {
+    .ch-name { font-size: 1.15rem; font-weight: 700; }
+    .ch-desc { font-size: 0.85rem; color: var(--text-dim); }
+    .ch-timer {
       font-family: 'Orbitron', sans-serif;
-      font-size: 0.76rem; /* ลด 10% */
-      color: #fde047;
-      display: none;
+      font-size: 0.78rem;
+      color: var(--amber);
+      min-height: 18px;
     }
-    .relay-card.active .timer-alert.show { display: block; }
 
-    /* Master Controls (3D Tactile Buttons ย่อขนาดลง 10%) */
-    .master-actions {
+    /* Action Buttons */
+    .node-actions {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 11px;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 10px;
     }
 
-    @media (max-width: 560px) {
-      .master-actions { grid-template-columns: 1fr; }
-    }
-
-    .action-btn {
-      font-family: 'Prompt', sans-serif;
-      font-size: 0.86rem; /* ลดจาก 0.95rem ลง 10% */
+    button.action-btn {
+      font-family: 'Orbitron', sans-serif;
       font-weight: 700;
-      padding: 13px 14px; /* ลดจาก 16px ลง ~10-15% */
-      border-radius: 12px;
-      border: none;
+      font-size: 0.82rem;
+      padding: 14px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
       cursor: pointer;
-      transition: transform 0.1s ease, box-shadow 0.15s ease, filter 0.15s ease;
-      letter-spacing: 0.5px;
-      position: relative;
+      letter-spacing: 1px;
+      transition: all 0.2s;
     }
+    button.action-btn:active { transform: scale(0.97); }
 
-    .action-btn:active {
-      transform: translateY(3px);
+    .btn-launch {
+      background: linear-gradient(135deg, #00c853, #00e676);
+      color: #031f0f;
+      box-shadow: 0 3px 14px rgba(0, 230, 118, 0.3);
     }
+    .btn-launch:hover { filter: brightness(1.1); }
 
-    .btn-combo {
-      background: linear-gradient(180deg, #0ea5e9 0%, #1d4ed8 100%);
-      color: white;
-      border: 1px solid rgba(125, 211, 252, 0.45);
-      border-bottom: 4px solid #1e3a8a;
-      box-shadow: 
-        0 6px 16px rgba(29, 78, 216, 0.4),
-        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    .btn-node2 {
+      background: linear-gradient(135deg, #9c27b0, #d500f9);
+      color: #fff;
+      box-shadow: 0 3px 14px rgba(213, 0, 249, 0.3);
     }
-    .btn-combo:hover { filter: brightness(1.1); }
-    .btn-combo:active {
-      border-bottom-width: 1px;
-      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.5);
-    }
+    .btn-node2:hover { filter: brightness(1.12); }
 
-    .btn-kill {
-      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
-      color: white;
-      border: 1px solid rgba(252, 165, 165, 0.45);
-      border-bottom: 4px solid #7f1d1d;
-      box-shadow: 
-        0 6px 16px rgba(185, 28, 28, 0.4),
-        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    .btn-off {
+      background: rgba(255, 42, 85, 0.15);
+      border-color: var(--red);
+      color: var(--red);
     }
-    .btn-kill:hover { filter: brightness(1.1); }
-    .btn-kill:active {
-      border-bottom-width: 1px;
-      box-shadow: 0 2px 6px rgba(185, 28, 28, 0.5);
-    }
+    .btn-off:hover { background: var(--red); color: #fff; }
 
     .btn-reset {
-      grid-column: 1 / -1;
-      background: linear-gradient(180deg, #273549 0%, #162032 100%);
-      color: #cbd5e1;
-      border: 1px solid #3b4d6b;
-      border-bottom: 4px solid #0b111e;
-      padding: 10px 12px; /* ลดจาก 12px ลง ~10% */
-      font-size: 0.8rem; /* ลดจาก 0.88rem ลง 10% */
-      box-shadow: 
-        0 4px 12px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      background: rgba(0, 240, 255, 0.1);
+      border-color: var(--cyan);
+      color: var(--cyan);
     }
-    .btn-reset:hover {
-      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
-      color: #fff;
+    .btn-reset:hover { background: var(--cyan); color: #051324; }
+
+    /* Global Footer Bar */
+    .global-bar {
+      background: var(--panel-bg);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
     }
-    .btn-reset:active {
-      border-bottom-width: 1px;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    .global-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.82rem;
+      letter-spacing: 1.2px;
+      color: var(--text-dim);
+    }
+    .global-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .global-actions button.action-btn {
+      padding: 10px 14px;
+      font-size: 0.75rem;
     }
 
-    @keyframes spin { 100% { transform: rotate(360deg); } }
-    @keyframes counter-spin { 100% { transform: rotate(-360deg); } }
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    @media (max-width: 600px) {
+      .tab-bar { grid-template-columns: 1fr; }
+      .channels-grid { grid-template-columns: 1fr; }
+      .node-actions { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
 
-<div class="hud-wrapper">
-  <!-- Main Core Panel -->
-  <section id="corePanel" class="core-panel">
-    <div class="core-top-bar">
-      <div class="brand-title">⚡ L.I.O.N. // COMMAND HUD</div>
-      <div class="conn-group">
-        <div id="connPill" class="conn-pill connecting">
-          <div class="dot"></div>
-          <span id="connText">SUPABASE: CONNECTING...</span>
+  <div class="hud-wrapper">
+    <!-- Top Header -->
+    <div class="hud-header">
+      <div class="brand">
+        <h1>L.I.O.N. COMMAND HUD</h1>
+        <p>MULTI-ESP32 CEREMONY CONTROL // TABLE: ceremony_control</p>
+      </div>
+      <div id="connBadge" class="conn-badge">
+        <span class="dot"></span>
+        <span id="connText">CONNECTING...</span>
+      </div>
+    </div>
+
+    <!-- Tab Switcher Bar -->
+    <div class="tab-bar">
+      <button id="tab-btn-1" class="tab-btn tab-1 selected" onclick="switchTab(1)">
+        <div class="tab-left">
+          <span>NODE 01 // ID = 1</span>
+          <span class="tab-sub">แท่นยิงเลเซอร์ &amp; ชุดตัดเชือกหลัก</span>
         </div>
-        <button id="btnSync" class="btn-sync" onclick="manualTestSync()" title="ทดสอบการเชื่อมต่อและซิงก์ข้อมูลล่าสุด">
-          <span id="syncIcon">🔄</span> TEST / SYNC
-        </button>
+        <div id="tab-ind-1" class="tab-indicator">
+          <span class="tab-dot"></span>
+          <span id="tab-status-1">STANDBY</span>
+        </div>
+      </button>
+
+      <button id="tab-btn-2" class="tab-btn tab-2" onclick="switchTab(2)">
+        <div class="tab-left">
+          <span>NODE 02 // ID = 2</span>
+          <span class="tab-sub">ชุดเอฟเฟกต์เวที &amp; ป้ายพิธีเปิด</span>
+        </div>
+        <div id="tab-ind-2" class="tab-indicator">
+          <span class="tab-dot"></span>
+          <span id="tab-status-2">STANDBY</span>
+        </div>
+      </button>
+    </div>
+
+    <!-- ================= PAGE 1: NODE 1 (ID = 1) ================= -->
+    <div id="page-1" class="node-page node-1 active-page">
+      <div class="node-header">
+        <div>
+          <div class="node-title">NODE 01 // ESP32 MAIN</div>
+          <div class="node-sub">เชื่อมต่อแถวข้อมูล id = 1 (Wi-Fi ชุดที่ 1)</div>
+        </div>
+        <div id="status-pill-1" class="node-status-pill">STANDBY</div>
+      </div>
+
+      <div class="node-meta">
+        <span id="trigger-1">TRIGGER: NONE</span>
+        <span>LDR SENSOR: GPIO 34</span>
+      </div>
+
+      <div class="channels-grid">
+        <div id="card-1-1" class="relay-card" onclick="toggleRelay(1, 1)">
+          <div class="ch-top">
+            <span class="ch-gpio">CH 01 // GPIO 33</span>
+            <span id="badge-1-1" class="ch-badge">OFFLINE</span>
+          </div>
+          <div>
+            <div class="ch-name">NICHROME MAIN</div>
+            <div class="ch-desc">ลวดตัดเชือกหลัก (LDR Auto)</div>
+          </div>
+          <div id="timer-1-1" class="ch-timer"></div>
+        </div>
+
+        <div id="card-1-2" class="relay-card" onclick="toggleRelay(1, 2)">
+          <div class="ch-top">
+            <span class="ch-gpio">CH 02 // GPIO 25</span>
+            <span id="badge-1-2" class="ch-badge">OFFLINE</span>
+          </div>
+          <div>
+            <div class="ch-name">NICHROME BACKUP</div>
+            <div class="ch-desc">ลวดตัดเชือกสำรอง</div>
+          </div>
+          <div id="timer-1-2" class="ch-timer"></div>
+        </div>
+
+        <div id="card-1-3" class="relay-card" onclick="toggleRelay(1, 3)">
+          <div class="ch-top">
+            <span class="ch-gpio">CH 03 // GPIO 26</span>
+            <span id="badge-1-3" class="ch-badge">OFFLINE</span>
+          </div>
+          <div>
+            <div class="ch-name">PODIUM LIGHT</div>
+            <div class="ch-desc">ไฟแท่นพิธีเปิด</div>
+          </div>
+          <div id="timer-1-3" class="ch-timer"></div>
+        </div>
+
+        <div id="card-1-4" class="relay-card" onclick="toggleRelay(1, 4)">
+          <div class="ch-top">
+            <span class="ch-gpio">CH 04 // GPIO 27</span>
+            <span id="badge-1-4" class="ch-badge">OFFLINE</span>
+          </div>
+          <div>
+            <div class="ch-name">PODIUM SMOKE</div>
+            <div class="ch-desc">ควันแท่นพิธีเปิด</div>
+          </div>
+          <div id="timer-1-4" class="ch-timer"></div>
+        </div>
+      </div>
+
+      <div class="node-actions">
+        <button class="action-btn btn-launch" onclick="nodeCombo(1)">NODE 1 COMBO</button>
+        <button class="action-btn btn-off" onclick="nodeOff(1)">NODE 1 OFF</button>
+        <button class="action-btn btn-reset" onclick="nodeReset(1)">RESET 1</button>
       </div>
     </div>
 
-    <div class="radar-ring">
-      <div id="radarIcon" class="radar-inner">🎯</div>
+    <!-- ================= PAGE 2: NODE 2 (ID = 2) ================= -->
+    <div id="page-2" class="node-page node-2">
+      <div class="node-header">
+        <div>
+          <div class="node-title">NODE 02 // ESP32 REMOTE</div>
+          <div class="node-sub">เชื่อมต่อแถวข้อมูล id = 2 (Wi-Fi ชุดที่ 2)</div>
+        </div>
+        <div id="status-pill-2" class="node-status-pill">STANDBY</div>
+      </div>
+
+      <div class="node-meta">
+        <span id="trigger-2">TRIGGER: NONE</span>
+        <span>REMOTE STAGE UNIT</span>
+      </div>
+
+      <div class="channels-grid">
+        <div id="card-2-1" class="relay-card" onclick="toggleRelay(2, 1)">
+          <div class="ch-top">
+            <span class="ch-gpio">CH 01 // GPIO 33</span>
+            <span id="badge-2-1" class="ch-badge">OFFLINE</span>
+          </div>
+          <div>
+            <div class="ch-name">STAGE PYRO 1</div>
+            <div class="ch-desc">พลุไฟฟ้า / เอฟเฟกต์ซ้าย</div>
+          </div>
+          <div id="timer-2-1" class="ch-timer"></div>
+        </div>
+
+        <div id="card-2-2" class="relay-card" onclick="toggleRelay(2, 2)">
+          <div class="ch-top">
+            <span class="ch-gpio">CH 02 // GPIO 25</span>
+            <span id="badge-2-2" class="ch-badge">OFFLINE</span>
+          </div>
+          <div>
+            <div class="ch-name">STAGE PYRO 2</div>
+            <div class="ch-desc">พลุไฟฟ้า / เอฟเฟกต์ขวา</div>
+          </div>
+          <div id="timer-2-2" class="ch-timer"></div>
+        </div>
+
+        <div id="card-2-3" class="relay-card" onclick="toggleRelay(2, 3)">
+          <div class="ch-top">
+            <span class="ch-gpio">CH 03 // GPIO 26</span>
+            <span id="badge-2-3" class="ch-badge">OFFLINE</span>
+          </div>
+          <div>
+            <div class="ch-name">BANNER DROP</div>
+            <div class="ch-desc">ปลดป้ายเปิดงาน / ไซเรน</div>
+          </div>
+          <div id="timer-2-3" class="ch-timer"></div>
+        </div>
+
+        <div id="card-2-4" class="relay-card" onclick="toggleRelay(2, 4)">
+          <div class="ch-top">
+            <span class="ch-gpio">CH 04 // GPIO 27</span>
+            <span id="badge-2-4" class="ch-badge">OFFLINE</span>
+          </div>
+          <div>
+            <div class="ch-name">STAGE SMOKE</div>
+            <div class="ch-desc">เครื่องทำควันเวทีหลัก</div>
+          </div>
+          <div id="timer-2-4" class="ch-timer"></div>
+        </div>
+      </div>
+
+      <div class="node-actions">
+        <button class="action-btn btn-node2" onclick="nodeCombo(2)">NODE 2 COMBO</button>
+        <button class="action-btn btn-off" onclick="nodeOff(2)">NODE 2 OFF</button>
+        <button class="action-btn btn-reset" onclick="nodeReset(2)">RESET 2</button>
+      </div>
     </div>
-    <div id="statusHeading" class="status-heading">STANDBY // WAITING</div>
-    <div id="statusSub" class="status-sub">พร้อมรับสัญญาณเลเซอร์จากประธานในพิธี</div>
-    
-    <div class="telemetry-bar">
-      <span id="sourceLabel">TRIGGER: NONE</span>
-      <span class="tele-divider">|</span>
-      <span id="clockLabel">00:00:00</span>
-    </div>
-  </section>
 
-  <!-- 3D 4-Channel Relay Matrix -->
-  <section class="relay-grid">
-    <div id="card1" class="relay-card" onclick="toggleRelay(1)">
-      <div class="relay-top">
-        <span class="ch-tag">CHANNEL 01</span>
-        <span id="badge1" class="power-badge">OFFLINE</span>
-      </div>
-      <div>
-        <div class="relay-name">🔥 ลวดนิโครมตัดเชือกหลัก</div>
-        <div class="relay-desc">ทำงานอัตโนมัติเมื่อยิงเลเซอร์ (กดเพื่อปิดไฟ)</div>
-      </div>
-      <div id="ch1Timer" class="timer-alert show">⏱️ พร้อมทำงาน</div>
-    </div>
-
-    <div id="card2" class="relay-card" onclick="toggleRelay(2)">
-      <div class="relay-top">
-        <span class="ch-tag">CHANNEL 02</span>
-        <span id="badge2" class="power-badge">OFFLINE</span>
-      </div>
-      <div>
-        <div class="relay-name">⚡ ลวดตัดเชือกชุดสำรอง</div>
-        <div class="relay-desc">ระบบสำรองฉุกเฉินสำหรับปลดป้าย</div>
+    <!-- Global Master Footer Bar -->
+    <div class="global-bar">
+      <div class="global-label">MASTER OVERRIDE (ALL NODES)</div>
+      <div class="global-actions">
+        <button class="action-btn btn-launch" onclick="globalLaunch()">LAUNCH BOTH</button>
+        <button class="action-btn btn-off" onclick="globalOff()">ALL OFF (1 &amp; 2)</button>
+        <button class="action-btn btn-reset" onclick="globalReset()">RESET ALL</button>
       </div>
     </div>
+  </div>
 
-    <div id="card3" class="relay-card" onclick="toggleRelay(3)">
-      <div class="relay-top">
-        <span class="ch-tag">CHANNEL 03</span>
-        <span id="badge3" class="power-badge">OFFLINE</span>
-      </div>
-      <div>
-        <div class="relay-name">🚨 ไฟเอฟเฟกต์ / LED / ไซเรน</div>
-        <div class="relay-desc">เปิดแสงสีรอบป้ายและไฟสัญญาณ</div>
-      </div>
-    </div>
+  <script>
+    const SUPABASE_URL = 'https://isobdgsabxmmvjtaugcg.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_I7qX4kPuUi4qs-oSwYyHqg__vag8PvF';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    <div id="card4" class="relay-card" onclick="toggleRelay(4)">
-      <div class="relay-top">
-        <span class="ch-tag">CHANNEL 04</span>
-        <span id="badge4" class="power-badge">OFFLINE</span>
-      </div>
-      <div>
-        <div class="relay-name">💨 เครื่องทำควัน / พลุไฟฟ้า</div>
-        <div class="relay-desc">ปล่อยเอฟเฟกต์ควันและพลุเปิดตัว</div>
-      </div>
-    </div>
-  </section>
+    const nodesState = {
+      1: { event_status: 'WAITING', trigger_source: 'NONE', relay_1: false, relay_2: false, relay_3: false, relay_4: false },
+      2: { event_status: 'WAITING', trigger_source: 'NONE', relay_1: false, relay_2: false, relay_3: false, relay_4: false }
+    };
 
-  <!-- 3D Master Command Buttons -->
-  <section class="master-actions">
-    <button class="action-btn btn-combo" onclick="launchCombo()">🚀 เปิดเอฟเฟกต์ครบชุด (CH1+CH3+CH4)</button>
-    <button class="action-btn btn-kill" onclick="allOff()">🛑 ตัดไฟทุกช่องทันที (ALL OFF)</button>
-    <button class="action-btn btn-reset" onclick="resetCeremony()">🔄 รีเซ็ตสถานะพิธีเปิดกลับสู่โหมดรอเลเซอร์ (RESET)</button>
-  </section>
-</div>
+    const isUpdating = { 1: false, 2: false };
+    const ch1Timers = { 1: null, 2: null };
 
-<script>
-  const SUPABASE_URL = 'https://isobdgsabxmmvjtaugcg.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_I7qX4kPuUi4qs-oSwYyHqg__vag8PvF';
-  const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-  let currentState = {
-    event_status: 'WAITING',
-    relay_1: false,
-    relay_2: false,
-    relay_3: false,
-    relay_4: false
-  };
-
-  let ch1OnTimestamp = null;
-  let ch1Interval = null;
-
-  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  function playSciFiBeep(freq = 600, duration = 0.12, type = 'sine') {
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + duration);
-  }
-
-  function playLaunchFanfare() {
-    playSciFiBeep(523.25, 0.15, 'triangle');
-    setTimeout(() => playSciFiBeep(659.25, 0.15, 'triangle'), 120);
-    setTimeout(() => playSciFiBeep(783.99, 0.15, 'triangle'), 240);
-    setTimeout(() => playSciFiBeep(1046.5, 0.45, 'sawtooth'), 360);
-  }
-
-  setInterval(() => {
-    const now = new Date();
-    document.getElementById('clockLabel').textContent = now.toTimeString().split(' ')[0];
-  }, 1000);
-
-  function updateSupabaseStatus(state, latencyMs = null) {
-    const pill = document.getElementById('connPill');
-    const connText = document.getElementById('connText');
-
-    pill.className = 'conn-pill';
-
-    if (state === 'ONLINE') {
-      const pingText = latencyMs ? ` (${latencyMs}ms)` : '';
-      pill.classList.add('online');
-      connText.textContent = `SUPABASE: ONLINE${pingText}`;
-    } else if (state === 'OFFLINE') {
-      pill.classList.add('offline');
-      connText.textContent = 'SUPABASE: OFFLINE';
-    } else {
-      pill.classList.add('connecting');
-      connText.textContent = 'SUPABASE: SYNCING...';
-    }
-  }
-
-  async function manualTestSync() {
-    playSciFiBeep(880, 0.08, 'sine');
-    const icon = document.getElementById('syncIcon');
-    icon.classList.remove('spin-once');
-    void icon.offsetWidth;
-    icon.classList.add('spin-once');
-
-    updateSupabaseStatus('CONNECTING');
-    const start = performance.now();
-    const { data, error } = await db.from('ceremony_control').select('*').eq('id', 1).single();
-
-    if (error || !data) {
-      updateSupabaseStatus('OFFLINE');
-      playSciFiBeep(250, 0.25, 'sawtooth');
-    } else {
-      const ms = Math.round(performance.now() - start);
-      updateSupabaseStatus('ONLINE', ms);
-      renderHUD(data, false);
-      setTimeout(() => playSciFiBeep(1100, 0.1, 'sine'), 100);
-    }
-  }
-
-  window.addEventListener('offline', () => updateSupabaseStatus('OFFLINE'));
-  window.addEventListener('online', () => manualTestSync());
-
-  setInterval(async () => {
-    const start = performance.now();
-    const { error } = await db.from('ceremony_control').select('id').eq('id', 1).single();
-    if (error) {
-      updateSupabaseStatus('OFFLINE');
-    } else {
-      updateSupabaseStatus('ONLINE', Math.round(performance.now() - start));
-    }
-  }, 10000);
-
-  async function initSystem() {
-    await manualTestSync();
-
-    db.channel('hud-realtime')
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'ceremony_control', filter: 'id=eq.1' }, payload => {
-        const wasWaiting = currentState.event_status !== 'OPENED';
-        const isNowOpened = payload.new.event_status === 'OPENED';
-        renderHUD(payload.new, wasWaiting && isNowOpened);
-      })
-      .subscribe((status) => {
-        if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          updateSupabaseStatus('OFFLINE');
+    // ฟังก์ชันสลับหน้า Tab ระหว่าง Node 1 และ Node 2
+    function switchTab(nodeId) {
+      [1, 2].forEach(id => {
+        const btn = document.getElementById(`tab-btn-${id}`);
+        const page = document.getElementById(`page-${id}`);
+        if (id === nodeId) {
+          btn.classList.add('selected');
+          page.classList.add('active-page');
+        } else {
+          btn.classList.remove('selected');
+          page.classList.remove('active-page');
         }
       });
-  }
-
-  function renderHUD(data, triggerCelebrationSound) {
-    currentState = data;
-    const corePanel = document.getElementById('corePanel');
-    const heading = document.getElementById('statusHeading');
-    const sub = document.getElementById('statusSub');
-    const icon = document.getElementById('radarIcon');
-
-    if (data.event_status === 'OPENED') {
-      corePanel.classList.add('opened');
-      heading.textContent = 'CEREMONY OPENED';
-      sub.textContent = '🎉 (Laser-Initiated Opening Network) 🚀';
-      icon.textContent = '🚀';
-      if (triggerCelebrationSound) playLaunchFanfare();
-    } else {
-      corePanel.classList.remove('opened');
-      heading.textContent = 'STANDBY // WAITING';
-      sub.textContent = 'พร้อมรับสัญญาณเลเซอร์จากประธานในพิธี';
-      icon.textContent = '🎯';
     }
 
-    document.getElementById('sourceLabel').textContent = `TRIGGER: ${data.trigger_source || 'NONE'}`;
+    // อัปเดต UI แยกตาม Node
+    function renderNode(nodeId, data) {
+      if (!data) return;
+      nodesState[nodeId] = { ...data };
 
-    for (let i = 1; i <= 4; i++) {
-      const isOn = data[`relay_${i}`];
-      const card = document.getElementById(`card${i}`);
-      const badge = document.getElementById(`badge${i}`);
+      const isOpened = (data.event_status === 'OPENED') || data.relay_1 || data.relay_2 || data.relay_3 || data.relay_4;
+      const page = document.getElementById(`page-${nodeId}`);
+      const pill = document.getElementById(`status-pill-${nodeId}`);
+      const triggerEl = document.getElementById(`trigger-${nodeId}`);
 
-      if (isOn) {
-        card.classList.add('active');
-        badge.textContent = 'ACTIVE // ON';
+      // อัปเดตป้ายสถานะบนปุ่ม Tab ด้านบนด้วย
+      const tabInd = document.getElementById(`tab-ind-${nodeId}`);
+      const tabStatus = document.getElementById(`tab-status-${nodeId}`);
+
+      if (isOpened) {
+        page.classList.add('active-node');
+        pill.textContent = 'ACTIVE // OPENED';
+        tabInd.classList.add('is-active');
+        tabStatus.textContent = 'ACTIVE';
       } else {
-        card.classList.remove('active');
-        badge.textContent = 'OFFLINE';
+        page.classList.remove('active-node');
+        pill.textContent = 'STANDBY';
+        tabInd.classList.remove('is-active');
+        tabStatus.textContent = 'STANDBY';
+      }
+
+      triggerEl.textContent = `TRIGGER: ${data.trigger_source || 'NONE'}`;
+
+      for (let ch = 1; ch <= 4; ch++) {
+        const isOn = Boolean(data[`relay_${ch}`]);
+        const card = document.getElementById(`card-${nodeId}-${ch}`);
+        const badge = document.getElementById(`badge-${nodeId}-${ch}`);
+
+        if (isOn) {
+          card.classList.add('active');
+          badge.textContent = 'ACTIVE';
+          if (ch === 1 && !ch1Timers[nodeId]) ch1Timers[nodeId] = Date.now();
+        } else {
+          card.classList.remove('active');
+          badge.textContent = 'OFFLINE';
+          if (ch === 1) {
+            ch1Timers[nodeId] = null;
+            document.getElementById(`timer-${nodeId}-1`).textContent = '';
+          }
+        }
       }
     }
 
-    handleCh1Timer(data.relay_1);
-  }
+    // ตัวจับเวลา CH1 ของทั้ง 2 บอร์ด
+    setInterval(() => {
+      [1, 2].forEach(nodeId => {
+        if (ch1Timers[nodeId]) {
+          const sec = ((Date.now() - ch1Timers[nodeId]) / 1000).toFixed(1);
+          document.getElementById(`timer-${nodeId}-1`).textContent = `ON DURATION: ${sec}s`;
+        }
+      });
+    }, 200);
 
-  function handleCh1Timer(isCh1On) {
-    const timerEl = document.getElementById('ch1Timer');
-    if (isCh1On && !ch1OnTimestamp) {
-      ch1OnTimestamp = Date.now();
-      ch1Interval = setInterval(() => {
-        const sec = ((Date.now() - ch1OnTimestamp) / 1000).toFixed(1);
-        timerEl.textContent = `⚠️ กำลังจ่ายไฟลวดตัดเชือก: ${sec} วินาที`;
-      }, 100);
-    } else if (!isCh1On) {
-      ch1OnTimestamp = null;
-      clearInterval(ch1Interval);
-      timerEl.textContent = '⏱️ พร้อมทำงาน';
+    // ดึงข้อมูลทั้ง id=1 และ id=2
+    async function fetchAllNodes() {
+      if (isUpdating[1] || isUpdating[2]) return;
+      const { data, error } = await db
+        .from('ceremony_control')
+        .select('*')
+        .in('id', [1, 2]);
+
+      if (!error && data) {
+        setConnectionStatus(true);
+        data.forEach(row => {
+          if (row.id === 1 || row.id === 2) {
+            renderNode(row.id, row);
+          }
+        });
+      } else {
+        setConnectionStatus(false);
+      }
     }
-  }
 
-  async function toggleRelay(ch) {
-    playSciFiBeep(750, 0.08, 'square');
-    const key = `relay_${ch}`;
-    const nextState = !currentState[key];
-    const updates = {
-      [key]: nextState,
-      trigger_source: `HUD_CH${ch}_${nextState ? 'ON' : 'OFF'}`
-    };
+    // ส่งคำสั่งอัปเดตเฉพาะ Node ที่เลือก
+    async function pushNodeState(nodeId, patchObj) {
+      isUpdating[nodeId] = true;
+      const nextState = { ...nodesState[nodeId], ...patchObj };
+      renderNode(nodeId, nextState);
 
-    if ((ch === 1 || ch === 2) && nextState) {
-      updates.event_status = 'OPENED';
+      const { error } = await db
+        .from('ceremony_control')
+        .update(patchObj)
+        .eq('id', nodeId);
+
+      if (error) {
+        console.error(`Node ${nodeId} update failed:`, error);
+        setConnectionStatus(false);
+      } else {
+        setConnectionStatus(true);
+      }
+      setTimeout(() => { isUpdating[nodeId] = false; }, 400);
     }
 
-    const { error } = await db.from('ceremony_control').update(updates).eq('id', 1);
-    if (error) updateSupabaseStatus('OFFLINE');
-  }
+    function toggleRelay(nodeId, ch) {
+      const key = `relay_${ch}`;
+      const newVal = !nodesState[nodeId][key];
+      const st = nodesState[nodeId];
+      const anyOn = (ch === 1 ? newVal : st.relay_1) ||
+                    (ch === 2 ? newVal : st.relay_2) ||
+                    (ch === 3 ? newVal : st.relay_3) ||
+                    (ch === 4 ? newVal : st.relay_4);
 
-  async function launchCombo() {
-    playLaunchFanfare();
-    const { error } = await db.from('ceremony_control').update({
-      event_status: 'OPENED',
-      trigger_source: 'HUD_COMBO_LAUNCH',
-      relay_1: true,
-      relay_3: true,
-      relay_4: true
-    }).eq('id', 1);
-    if (error) updateSupabaseStatus('OFFLINE');
-  }
+      pushNodeState(nodeId, {
+        [key]: newVal,
+        event_status: anyOn ? 'OPENED' : 'WAITING',
+        trigger_source: `WEB_NODE${nodeId}_CH${ch}`
+      });
+    }
 
-  async function allOff() {
-    playSciFiBeep(300, 0.2, 'sawtooth');
-    const { error } = await db.from('ceremony_control').update({
-      trigger_source: 'HUD_EMERGENCY_OFF',
-      relay_1: false,
-      relay_2: false,
-      relay_3: false,
-      relay_4: false
-    }).eq('id', 1);
-    if (error) updateSupabaseStatus('OFFLINE');
-  }
+    function nodeCombo(nodeId) {
+      pushNodeState(nodeId, {
+        event_status: 'OPENED',
+        trigger_source: `WEB_NODE${nodeId}_COMBO`,
+        relay_1: true,
+        relay_2: false,
+        relay_3: true,
+        relay_4: true
+      });
+    }
 
-  async function resetCeremony() {
-    playSciFiBeep(500, 0.1, 'sine');
-    const { error } = await db.from('ceremony_control').update({
-      event_status: 'WAITING',
-      trigger_source: 'HUD_RESET',
-      relay_1: false,
-      relay_2: false,
-      relay_3: false,
-      relay_4: false
-    }).eq('id', 1);
-    if (error) updateSupabaseStatus('OFFLINE');
-  }
+    function nodeOff(nodeId) {
+      pushNodeState(nodeId, {
+        event_status: 'WAITING',
+        trigger_source: `WEB_NODE${nodeId}_OFF`,
+        relay_1: false,
+        relay_2: false,
+        relay_3: false,
+        relay_4: false
+      });
+    }
 
-  initSystem();
-</script>
+    function nodeReset(nodeId) {
+      pushNodeState(nodeId, {
+        event_status: 'WAITING',
+        trigger_source: `RESET_NODE${nodeId}`,
+        relay_1: false,
+        relay_2: false,
+        relay_3: false,
+        relay_4: false
+      });
+    }
+
+    function globalLaunch() {
+      nodeCombo(1);
+      nodeCombo(2);
+    }
+
+    function globalOff() {
+      nodeOff(1);
+      nodeOff(2);
+    }
+
+    function globalReset() {
+      nodeReset(1);
+      nodeReset(2);
+    }
+
+    function setConnectionStatus(online) {
+      const badge = document.getElementById('connBadge');
+      const text = document.getElementById('connText');
+      if (online) {
+        badge.classList.add('online');
+        text.textContent = 'SUPABASE SYNCED';
+      } else {
+        badge.classList.remove('online');
+        text.textContent = 'RECONNECTING...';
+      }
+    }
+
+    // โหลดสถานะเริ่มต้น
+    fetchAllNodes();
+
+    // รับอัปเดต Real-time ทั้ง id=1 และ id=2
+    db.channel('ceremony_dual_tab_sync')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'ceremony_control' }, (payload) => {
+        const row = payload.new;
+        if ((row.id === 1 || row.id === 2) && !isUpdating[row.id]) {
+          renderNode(row.id, row);
+        }
+      })
+      .subscribe();
+
+    // ซิงก์สำรองทุก 1 วินาที
+    setInterval(fetchAllNodes, 1000);
+  </script>
 </body>
 </html>
